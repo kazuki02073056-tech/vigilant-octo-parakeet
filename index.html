@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Simple Square Survival</title>
+    <style>
+        body { margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; background: #2c3e50; font-family: sans-serif; color: white; overflow: hidden; }
+        canvas { background: #ecf0f1; box-shadow: 0 0 20px rgba(0,0,0,0.5); border-radius: 8px; cursor: none; }
+        #ui { position: absolute; top: 20px; text-align: center; pointer-events: none; }
+    </style>
+</head>
+<body>
+    <div id="ui">
+        <h1 id="score">Score: 0</h1>
+        <p id="msg">マウスを動かして赤い敵を避けて！</p>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const msgElement = document.getElementById('msg');
+
+        canvas.width = 600;
+        canvas.height = 400;
+
+        let score = 0;
+        let gameActive = true;
+        let enemies = [];
+        const player = { x: 300, y: 200, size: 20, color: '#3498db' };
+
+        // マウス移動でプレイヤーを操作
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            player.x = e.clientX - rect.left;
+            player.y = e.clientY - rect.top;
+        });
+
+        // 敵キャラクターのクラス
+        class Enemy {
+            constructor() {
+                this.size = Math.random() * 15 + 10;
+                this.reset();
+            }
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = -this.size;
+                this.speed = Math.random() * 2 + 2 + (score / 100); // スコアが上がると速くなる
+            }
+            update() {
+                this.y += this.speed;
+                if (this.y > canvas.height) {
+                    this.reset();
+                    score += 10;
+                    scoreElement.innerText = `Score: ${score}`;
+                }
+                // 当たり判定
+                const dx = player.x - this.x;
+                const dy = player.y - this.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance < (player.size/2 + this.size/2)) {
+                    gameOver();
+                }
+            }
+            draw() {
+                ctx.fillStyle = '#e74c3c';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size/2, 0, Math.PI*2);
+                ctx.fill();
+            }
+        }
+
+        // 初期の敵を生成
+        function initEnemies() {
+            enemies = [];
+            for(let i = 0; i < 8; i++) {
+                setTimeout(() => {
+                    if(gameActive) enemies.push(new Enemy());
+                }, i * 1000);
+            }
+        }
+
+        function gameOver() {
+            gameActive = false;
+            msgElement.innerHTML = `GAME OVER!<br>クリックでリトライ`;
+            canvas.style.cursor = 'default';
+        }
+
+        canvas.addEventListener('click', () => {
+            if (!gameActive) {
+                score = 0;
+                scoreElement.innerText = `Score: 0`;
+                msgElement.innerText = "避けて！";
+                gameActive = true;
+                canvas.style.cursor = 'none';
+                initEnemies();
+                animate();
+            }
+        });
+
+        function animate() {
+            if (!gameActive) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // プレイヤー描画
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x - player.size/2, player.y - player.size/2, player.size, player.size);
+
+            // 敵の更新と描画
+            enemies.forEach(enemy => {
+                enemy.update();
+                enemy.draw();
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        initEnemies();
+        animate();
+    </script>
+</body>
+</html>
